@@ -108,8 +108,16 @@ function renderScanSuccess(data) {
   renderToolsReview(data);
 
   // Update Step 4 Snippet
-  const snippetUrl = `${window.location.origin}/webmcp.js?site=${encodeURIComponent(meta.url || meta.origin || 'site')}`;
-  document.getElementById('snippet-code').innerText = `<script src="${snippetUrl}" async></script>`;
+  let safeHost = '';
+  try {
+    const rawTarget = meta.url || document.getElementById('target-url')?.value || 'site';
+    safeHost = new URL(rawTarget).hostname.replace(/^www\./, '');
+  } catch (e) {
+    safeHost = meta.url || 'site';
+  }
+  const cdnWorkerUrl = 'https://webmcp-scanner.kss100105.workers.dev';
+  const snippetTag = `<script src="${cdnWorkerUrl}/webmcp.js?site=${safeHost}&webmcp_debug=true" async></script>`;
+  document.getElementById('snippet-code').innerText = snippetTag;
 
   // Auto transition to Step 3 after 1 second
   setTimeout(() => {
@@ -267,16 +275,50 @@ async function runLiveVerification() {
   const details = document.getElementById('verify-status-details');
   const btn = document.getElementById('verify-site-btn');
 
+  const targetUrl = currentScanResult?.metadata?.url || document.getElementById('target-url')?.value?.trim();
+  if (!targetUrl) {
+    alert('Please enter a website URL or complete a scan first.');
+    return;
+  }
+
   resultBox.classList.remove('hidden');
   btn.disabled = true;
-  title.innerHTML = `<span class="animate-pulse">🔄 Connecting to website runtime...</span>`;
-  details.innerText = 'Verifying tool registration in document.modelContext...';
+  title.innerHTML = `<span class="animate-pulse flex items-center space-x-2"><span>🔄</span><span>Scanning live site for WebMCP script tag...</span></span>`;
+  details.innerHTML = `<span class="text-slate-400">Inspecting DOM on <strong>${targetUrl}</strong> for Cloudflare Worker script tag...</span>`;
 
-  setTimeout(() => {
-    title.innerHTML = `<span class="text-emerald-400 font-bold">✓ Website Successfully WebMCP-Enabled!</span>`;
-    details.innerText = `Verified ${currentScanResult?.totalTools || 4} tools active. Client snippet is ready to serve AI agents on any browser.`;
+  try {
+    const res = await fetch('/api/verify-install', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: targetUrl })
+    });
+    const data = await res.json();
+
+    if (data.verified) {
+      title.innerHTML = `<span class="text-emerald-400 font-bold flex items-center space-x-2"><span>✓</span><span>Script Successfully Detected & Active!</span></span>`;
+      details.innerHTML = `
+        <div class="space-y-1.5 pt-1">
+          <div class="text-slate-200"><strong>Script Found:</strong> <code class="text-emerald-300 font-mono text-[11px]">${data.detectedScript}</code></div>
+          <div class="text-slate-300"><strong>Detection Method:</strong> ${data.method === 'html_static_probe' ? 'Live HTML Static Probe' : 'Browser DOM Probe'}</div>
+          <div class="text-emerald-400 font-medium">✨ The floating <strong>⚡ WebMCP: Tools Active</strong> pill and developer drawer is now active on your website.</div>
+        </div>
+      `;
+    } else {
+      title.innerHTML = `<span class="text-amber-400 font-bold flex items-center space-x-2"><span>⚠️</span><span>Script Tag Not Detected Yet</span></span>`;
+      details.innerHTML = `
+        <div class="space-y-1.5 pt-1">
+          <div class="text-slate-300">${data.message || 'Could not find the script tag on the live page.'}</div>
+          <div class="text-slate-400 text-[11px]">Tip: Make sure you added the snippet to your <code>&lt;head&gt;</code> or footer, published your changes, and cleared any CDN cache.</div>
+        </div>
+      `;
+    }
+  } catch (err) {
+    title.innerHTML = `<span class="text-rose-400 font-bold">Verification Error</span>`;
+    details.innerText = `Could not reach target site: ${err.message}`;
+  } finally {
     btn.disabled = false;
-  }, 1500);
+    btn.innerText = 'Re-check Verification';
+  }
 }
 
 // Fetch health on load
