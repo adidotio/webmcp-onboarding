@@ -1,0 +1,18 @@
+{
+  "name": "webmcp-onboarding-demo",
+  "version": "1.0.0",
+  "description": "WebMCP Universal Onboarding & Route-to-Tool Synthesis Engine",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^3.3.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.19.2",
+    "playwright": "^1.50.1"
+  }
+}

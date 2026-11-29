@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WebMCP Universal Onboarding & Tool Discovery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .bg-radial-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col bg-radial-grid">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-sky-400 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20">
+          ⚡
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">WebMCPly</span>
+          <span class="text-xs px-2 py-0.5 ml-1.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-medium">Onboarding Engine Demo</span>
+        </div>
+      </div>
+      <div class="flex items-center space-x-4 text-xs text-slate-400">
+        <div class="flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Engine: <strong class="text-slate-200" id="ai-engine-badge">Playwright + Heuristic/Gemini</strong></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Progress Bar (4 Steps) -->
+  <div class="border-b border-slate-800/50 bg-slate-900/30">
+    <div class="max-w-4xl mx-auto px-6 py-4">
+      <div class="grid grid-cols-4 gap-2 text-center text-xs">
+        <div id="step-tab-1" class="step-tab py-2 px-3 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 font-semibold transition-all">
+          1. Domain & Stack
+        </div>
+        <div id="step-tab-2" class="step-tab py-2 px-3 rounded-lg bg-slate-900 border border-slate-800 text-slate-500 font-medium transition-all">
+          2. Route Scan
+        </div>
+        <div id="step-tab-3" class="step-tab py-2 px-3 rounded-lg bg-slate-900 border border-slate-800 text-slate-500 font-medium transition-all">
+          3. Tool Approval
+        </div>
+        <div id="step-tab-4" class="step-tab py-2 px-3 rounded-lg bg-slate-900 border border-slate-800 text-slate-500 font-medium transition-all">
+          4. Universal Embed
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-6 py-8">
+
+    <!-- STEP 1: Connect Domain & Tech -->
+    <section id="step-1" class="step-view space-y-6">
+      <div class="text-center max-w-xl mx-auto space-y-2">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Connect Any Website</h1>
+        <p class="text-sm text-slate-400">
+          Enter any public URL or local dev port. WebMCP scans its routes, discovers forms and actions, and turns them into standardized MCP tools.
+        </p>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/40 space-y-6">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Target Website URL or Domain</label>
+          <div class="relative">
+            <input type="text" id="target-url" placeholder="https://example.com or books.toscrape.com"
+                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 font-mono">
+          </div>
+          <div class="flex items-center space-x-2 mt-2 text-xs text-slate-500">
+            <span>Quick test targets:</span>
+            <button onclick="fillUrl('https://books.toscrape.com', 'generic')" class="text-indigo-400 hover:underline">books.toscrape.com (Catalog)</button>
+            <span>•</span>
+            <button onclick="fillUrl('https://example.com', 'generic')" class="text-indigo-400 hover:underline">example.com (Minimal)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Technology Framework</label>
+            <select id="tech-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+              <option value="auto">Auto-Detect Stack (Recommended)</option>
+              <option value="shopify">Shopify Store</option>
+              <option value="wordpress">WordPress / WooCommerce</option>
+              <option value="nextjs">Next.js / React SPA</option>
+              <option value="webflow">Webflow</option>
+              <option value="generic">Static HTML / Custom Web</option>
+            </select>
+            <p class="text-[11px] text-slate-500 mt-1.5">Auto-detection inspects headers, DOM scripts, and platform indicators.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Max Crawl Routes</label>
+            <select id="max-pages-select" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+              <option value="3">3 Routes (Fast Audit)</option>
+              <option value="5" selected>5 Routes (Recommended)</option>
+              <option value="8">8 Routes (Deep Exploration)</option>
+            </select>
+            <p class="text-[11px] text-slate-500 mt-1.5">Prioritizes high-value pages: /pricing, /contact, /shop, /cart.</p>
+          </div>
+        </div>
+
+        <div id="step1-error" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center space-x-2">
+          <span>⚠️</span><span id="step1-error-msg"></span>
+        </div>
+
+        <div class="pt-2">
+          <button id="start-scan-btn" onclick="startScan()"
+                  class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 font-semibold text-sm text-white shadow-lg shadow-indigo-500/25 flex items-center justify-center space-x-2 transition-all">
+            <span>Start Autonomous Route Scan</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: Live Crawl & Route Discovery Feed -->
+    <section id="step-2" class="step-view hidden space-y-6">
+      <div class="text-center max-w-xl mx-auto space-y-2">
+        <h2 class="text-2xl font-extrabold text-white tracking-tight">Scanning & Extracting Capabilities</h2>
+        <p class="text-sm text-slate-400" id="scan-status-subtitle">
+          Launching Chromium crawler to inspect DOM, routes, and interactive endpoints...
+        </p>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
+        <!-- Live Status Banner -->
+        <div class="flex items-center justify-between p-4 rounded-xl bg-slate-950 border border-slate-800">
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <svg class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-200" id="current-scan-action">Executing preflight and route discovery...</div>
+              <div class="text-[11px] text-slate-500 font-mono" id="current-scan-target">Initializing target...</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-semibold text-indigo-400 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20" id="tech-badge">Detecting...</span>
+          </div>
+        </div>
+
+        <!-- Discovered Routes List -->
+        <div>
+          <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Discovered Routes & Actions</h4>
+          <div id="routes-log" class="space-y-2 font-mono text-xs max-h-56 overflow-y-auto custom-scroll p-3 bg-slate-950 rounded-xl border border-slate-800/80">
+            <div class="text-slate-500">Waiting for first page response...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: Tool Review & MCP Schema Inspector -->
+    <section id="step-3" class="step-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-white tracking-tight">Review & Approve MCP Tools</h2>
+          <p class="text-sm text-slate-400" id="tools-summary-text">Discovered 0 tools across 0 routes.</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="goToStep(4)" class="py-2.5 px-5 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 hover:from-indigo-600 hover:to-sky-600 font-semibold text-xs text-white shadow-md shadow-indigo-500/20">
+            Proceed to Activation →
+          </button>
+        </div>
+      </div>
+
+      <!-- Tools Grid -->
+      <div id="tools-container" class="space-y-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- STEP 4: Universal Embed & Live Verification -->
+    <section id="step-4" class="step-view hidden space-y-6">
+      <div class="text-center max-w-xl mx-auto space-y-2">
+        <h2 class="text-2xl font-extrabold text-white tracking-tight">Activate on Any Tech Stack</h2>
+        <p class="text-sm text-slate-400">
+          A single universal client script connects your approved tools into <code class="text-indigo-300">document.modelContext</code> in any browser.
+        </p>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Universal 1-Line Script Tag</label>
+            <button onclick="copySnippet()" id="copy-btn" class="text-xs text-indigo-400 hover:text-indigo-300 flex items-center space-x-1">
+              <span>📋 Copy Snippet</span>
+            </button>
+          </div>
+          <div class="relative">
+            <pre id="snippet-code" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-emerald-400 overflow-x-auto custom-scroll"></pre>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">
+            Paste this snippet into the <code class="text-slate-300">&lt;head&gt;</code> or footer of your site (or via Google Tag Manager, Shopify Theme, WordPress Header, or Webflow custom code).
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+          <h4 class="text-xs font-semibold text-slate-200">How It Works Universally Across All Tech Stacks:</h4>
+          <ul class="text-xs text-slate-400 space-y-2">
+            <li class="flex items-start space-x-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span><strong>Zero CMS Lock-In:</strong> Works on Shopify, WordPress, Next.js, Webflow, and custom code alike.</span>
+            </li>
+            <li class="flex items-start space-x-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span><strong>Route-Aware:</strong> Tools bind to their specific path (e.g. <code class="text-slate-300">/contact</code>) and communicate with AI agents if page navigation is required.</span>
+            </li>
+            <li class="flex items-start space-x-2">
+              <span class="text-emerald-400 font-bold">✓</span>
+              <span><strong>Framework State Preservation:</strong> Auto-triggers native input and change events so React, Vue, and Next.js controlled forms submit cleanly.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-3">
+          <button onclick="runLiveVerification()" id="verify-site-btn"
+                  class="flex-1 py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-xs text-white shadow-lg shadow-emerald-600/20 flex items-center justify-center space-x-2">
+            <span>Run Sandboxed Verification Test</span>
+            <span>⚡</span>
+          </button>
+          <button onclick="goToStep(1)" class="py-3 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300">
+            Start New Scan
+          </button>
+        </div>
+
+        <div id="verify-result-box" class="hidden p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+          <div class="font-semibold text-slate-200 flex items-center space-x-2" id="verify-status-title">
+            <span>Testing tool execution...</span>
+          </div>
+          <div class="text-slate-400 font-mono text-[11px]" id="verify-status-details"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-800/60 py-4 text-center text-xs text-slate-600">
+    WebMCP Onboarding & Tool Synthesis Engine • Powered by Playwright & Gemini 2.5 Flash
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
