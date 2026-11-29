@@ -79,16 +79,22 @@ app.post('/api/scan', async (req, res) => {
   // Strategy A: If public website, call the deployed Cloudflare Worker so KV is automatically populated!
   if (!isLocalHost) {
     try {
-      console.log(`[Onboarding] 🌐 Triggering Cloudflare Worker edge scan & KV sync at ${CLOUDFLARE_WORKER_URL}/api/scan...`);
+      const cloudMaxPages = Math.min(3, pageLimit);
+      console.log(`[Onboarding] 🌐 Triggering Cloudflare Worker edge scan & KV sync at ${CLOUDFLARE_WORKER_URL}/api/scan (pages: ${cloudMaxPages})...`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 40000);
+
       const workerResponse = await fetch(`${CLOUDFLARE_WORKER_URL}/api/scan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: targetUrl,
-          skipVerify: Boolean(skipVerify),
-          maxPages: pageLimit
-        })
+          skipVerify: true,
+          maxPages: cloudMaxPages
+        }),
+        signal: controller.signal
       });
+      clearTimeout(timeoutId);
 
       if (workerResponse.ok) {
         const workerData = await workerResponse.json();
@@ -99,7 +105,8 @@ app.post('/api/scan', async (req, res) => {
         } catch (e) {}
         return res.json(workerData);
       } else {
-        console.warn(`[Onboarding] Cloudflare Worker returned ${workerResponse.status}. Falling back to local scanner.`);
+        const errText = await workerResponse.text();
+        console.warn(`[Onboarding] Cloudflare Worker returned ${workerResponse.status} (${errText.slice(0, 100)}). Falling back to local scanner.`);
       }
     } catch (workerErr) {
       console.warn(`[Onboarding] Cloudflare Worker call error (${workerErr.message}). Falling back to local scanner.`);
@@ -164,7 +171,38 @@ app.post('/api/scan', async (req, res) => {
     console.log(`[Onboarding] ✅ Local scan complete for ${targetUrl}. Tools: ${results.length}`);
     res.json(responsePayload);
   } catch (error) {
-    console.error(`[Onboarding] ❌ Scan failed:`, error);
+    console.error(`[Onboarding] ❌ Local scan failed:`, error.message);
+
+    // If local Chromium is missing on Render/serverless, seamlessly fall back to Cloudflare Worker
+    if (/Executable doesn't exist|browserType\.launch|playwright install/i.test(error.message)) {
+      console.log(`[Onboarding] 🔄 Local Chromium missing in hosting environment. Rescuing via Cloudflare Worker edge scanner...`);
+      try {
+        const fallbackRes = await fetch(`${CLOUDFLARE_WORKER_URL}/api/scan`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: targetUrl,
+            skipVerify: true,
+            maxPages: Math.min(2, pageLimit)
+          })
+        });
+
+        if (fallbackRes.ok) {
+          const fallbackData = await fallbackRes.json();
+          latestScanData = fallbackData;
+          console.log(`[Onboarding] ✅ Rescued scan via Cloudflare Worker! Found ${fallbackData.totalTools || 0} tools.`);
+          return res.json(fallbackData);
+        }
+      } catch (workerErr) {
+        console.error(`[Onboarding] Cloudflare Worker fallback also failed:`, workerErr.message);
+      }
+
+      return res.status(500).json({
+        error: 'Scan failed to complete on the server.',
+        details: 'Cloud scanner timed out reaching this domain. Please ensure the website is online and try again with 2 routes.'
+      });
+    }
+
     res.status(500).json({
       error: error.message || 'An error occurred during onboarding scan.',
       details: String(error)
